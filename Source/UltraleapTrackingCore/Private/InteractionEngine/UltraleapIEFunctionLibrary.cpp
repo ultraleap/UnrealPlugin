@@ -9,6 +9,8 @@
 #include "UltraleapIEFunctionLibrary.h"
 
 #include "Engine/World.h"
+#include "PhysicsEngine/BodySetup.h"
+#include "PhysicsEngine/SkeletalBodySetup.h" // Add this include for USkeletalBodySetup
 
 TArray<USkeletalBodySetup*> UUltraleapIEFunctionLibrary::GetSkeletalBodySetups(UPhysicsAsset* PhysicsAsset)
 {
@@ -28,7 +30,9 @@ bool UUltraleapIEFunctionLibrary::EnableBodyBoundsByName(
 		return false;
 	}
 	check(PhysicsAsset->SkeletalBodySetups.IsValidIndex(BodyIndex));
-	PhysicsAsset->SkeletalBodySetups[BodyIndex]->bConsiderForBounds = Enable;
+	USkeletalBodySetup* BodySetup = PhysicsAsset->SkeletalBodySetups[BodyIndex].Get();
+	check(BodySetup != nullptr);
+	BodySetup->bConsiderForBounds = Enable;
 
 	if (Update)
 	{
@@ -51,10 +55,14 @@ bool UUltraleapIEFunctionLibrary::EnableBodyCollisionByName(
 	{
 		return false;
 	}
-	const int32 PrimitiveIndex = 0;
 	check(PhysicsAsset->SkeletalBodySetups.IsValidIndex(BodyIndex));
 
-	PhysicsAsset->SkeletalBodySetups[BodyIndex]->CollisionReponse = BodyCollisionResponse;
+	USkeletalBodySetup* BodySetup = PhysicsAsset->SkeletalBodySetups[BodyIndex].Get();
+	if (BodySetup == nullptr)
+	{
+		return false;
+	}
+	BodySetup->CollisionReponse = BodyCollisionResponse;
 	return true;
 }
 void UUltraleapIEFunctionLibrary::UpdateBoundsBodiesArray(UPhysicsAsset* PhysicsAsset)
@@ -72,7 +80,13 @@ FName UUltraleapIEFunctionLibrary::GetBodyName(UPhysicsAsset* PhysicsAsset, cons
 		return FName();
 	}
 
-	return PhysicsAsset->SkeletalBodySetups[BodyIndex]->BoneName;
+	USkeletalBodySetup* BodySetup = PhysicsAsset->SkeletalBodySetups[BodyIndex].Get();
+	if (BodySetup == nullptr)
+	{
+		return FName();
+	}
+
+	return BodySetup->BoneName;
 }
 void UUltraleapIEFunctionLibrary::InitPhysicsConstraint(UPhysicsConstraintComponent* PhysicsConstraintComponent)
 {
